@@ -141,3 +141,24 @@ Numbers read from the code, not measured:
   `crates/victory-gpu/src/resource.rs`.
 - The bulk of the RAM is the title's own memory plus the full-size host
   copies of its buffers; no switch here shrinks those.
+
+## Seeing where the RAM goes
+
+The runtime logs a `video memory:` line every few seconds. It splits the
+process into: VRAM and system-memory use of the card (system memory is VRAM
+that spilled into RAM), process commit and working set, Rust heap, placed
+textures, list upload memory, title memory copies, and upload/readback/shared
+memory made so far. `Show-Memory.ps1` prints the latest one, one figure per
+line:
+
+```powershell
+.\Show-Memory.ps1 -Folder "$env:LOCALAPPDATA\RpfViewer\logs"
+```
+
+(Use the launcher's log folder if yours is elsewhere.) The biggest figure in
+that list is the next thing worth changing.
+
+The sweep that lets go of idle title-memory copies exists
+(`VICTORY_LOOSE_SWEEP=1`) but is off, because turning it on blacked out the
+world (the comment on `let_go_idle` in `crates/victory-gpu/src/shadow.rs`). I
+did not enable it.

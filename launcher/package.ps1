@@ -42,6 +42,7 @@ Copy-Item "$PSScriptRoot\README.md" "$Out\README-launcher.md" -Force
 
 # performance presets and the script that merges them into rx580\live.txt
 Copy-Item "$PSScriptRoot\Apply-Preset.ps1" "$Out\Apply-Preset.ps1" -Force
+Copy-Item "$PSScriptRoot\Show-Memory.ps1" "$Out\Show-Memory.ps1" -Force
 New-Item -ItemType Directory -Force "$Out\presets" | Out-Null
 Copy-Item "$PSScriptRoot\presets\*.txt" "$Out\presets\" -Force
 
