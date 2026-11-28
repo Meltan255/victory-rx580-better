@@ -1,0 +1,26 @@
+# Old Wolf "safe" preset: less overhead and less texture memory.
+#
+# Apply it with Apply-Preset.ps1, or paste these lines at the END of
+# rx580\live.txt (later lines win). Save the file and it applies within about
+# a second, with no restart. To undo a line, set it back to 0 (for example
+# tex_cap=0), or run Apply-Preset.ps1 -Revert.
+#
+# These lines only add to your live.txt. They do not touch ei_merge, ei_flat,
+# stamp_rebound or any other switch you already have there.
+
+# Turns off the per-call timers that only feed the diagnostics numbers.
+diag_timers=0
+
+# Runs the texture eviction pass every 16 frames instead of every frame while
+# VRAM is under 82 % of its budget. Under pressure it goes back to every frame.
+evict_throttle=1
+
+# Releases empty texture heaps when VRAM passes 85 % of its budget.
+pool_reclaim=1
+
+# Caps streamed world textures (block compressed) at 1024 px, and their
+# BC4/BC5 helper maps at half of that, and steps both down again while VRAM is
+# at 90 % or more. The overlay row "tex_cap: N capped, saved X MB" shows what
+# it saves. Set tex_cap=0 to turn it off.
+tex_cap=1024
+tex_cap_pressure=1

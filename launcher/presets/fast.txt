@@ -1,0 +1,43 @@
+# Old Wolf "fast" preset: everything in safe.txt, plus CPU-side switches.
+#
+# These were written to cut the CPU time per frame (page guards, copies,
+# thread spawning). Their commit messages say "not yet measured in-game", so
+# treat this preset as an experiment: try safe.txt first, and use this one only
+# once that runs well. If the game crashes or the picture breaks, run
+# Apply-Preset.ps1 -Preset safe, or Apply-Preset.ps1 -Revert.
+#
+# Apply it with Apply-Preset.ps1, or paste these lines at the END of
+# rx580\live.txt (later lines win). They apply within about a second.
+
+# --- from safe.txt ---
+diag_timers=0
+evict_throttle=1
+pool_reclaim=1
+tex_cap=1024
+tex_cap_pressure=1
+
+# --- CPU side ---
+
+# A persistent pool of worker threads for submit-side work (copy-back, texture
+# detile, flush), instead of one thread. Uses cores minus two, from 2 to 4.
+work_pool=1
+
+# A persistent 4-thread pool for descriptor heap sync, instead of starting and
+# joining threads on every call.
+sync_pool=1
+
+# Sharded, lock-free page-guard bookkeeping, with VirtualProtect calls merged.
+fast_guards=1
+
+# Copies only the dirty sub-ranges, copies back lazily, and spreads uploads for
+# newly loaded areas over several frames (new areas can pop in a little later).
+copy_fast=1
+
+# Keeps the buffer prepare cache across submissions instead of clearing it.
+prep_cache_keep=1
+
+# Removes the 64-entry limit when looking up host copies of buffers.
+find_fix=1
+
+# Skips the heap sync on submissions that do not use any heap.
+sync_needed=1

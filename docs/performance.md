@@ -1,0 +1,106 @@
+# Performance and RAM tuning
+
+The runtime already has a long list of speed and memory switches (see the
+header of `crates/victory-gpu/src/live.rs`), but nearly all of them are off by
+default. Two presets turn on the ones that should help most, and a script
+merges them into your `rx580\live.txt` without touching the lines you have.
+
+**Status:** these presets are untested on hardware. They were put together from
+reading the code and the commit history, not from a run on an RX 580. The
+switches in `fast.txt` were written with the note "not yet measured in-game".
+Everything is live and reversible, so test one preset at a time.
+
+## Use it
+
+Needs the diagnostics build (the Old Wolf release is one), because live
+switches come from `live.txt`.
+
+1. Start with the safe preset. In the release folder, in PowerShell:
+
+   ```powershell
+   .\Apply-Preset.ps1            # safe: less overhead, less texture memory
+   ```
+
+   The game picks the change up about a second after the file is saved, so you
+   can run it while playing.
+2. Play the same stretch of road as before and compare. Ctrl+Alt+0 shows the
+   switch box with fps, frame time, draws and RAM/VRAM.
+3. If it is stable, try the faster preset:
+
+   ```powershell
+   .\Apply-Preset.ps1 -Preset fast
+   ```
+
+4. If something crashes or looks wrong, go back to the safe preset, or to your
+   original file:
+
+   ```powershell
+   .\Apply-Preset.ps1 -Preset safe
+   .\Apply-Preset.ps1 -Revert
+   ```
+
+To find the culprit, edit `rx580\live.txt` by hand and set one switch to `0` at
+a time. The first apply saves your file as `live.txt.orig`.
+
+The presets only add lines. Your `ei_merge`, `ei_flat` and texture-fix switches
+stay as they are, which matters: `ei_merge` and `ei_flat` cut the city's GPU
+time a lot, so replacing your `live.txt` with a fresh one would lose that.
+
+## What each preset does
+
+| Switch | Preset | Effect |
+|--------|--------|--------|
+| `diag_timers=0` | safe, fast | Stops per-call timers that only feed the diagnostics numbers |
+| `evict_throttle=1` | safe, fast | Texture eviction every 16 frames, not every frame, while VRAM is under 82 % |
+| `pool_reclaim=1` | safe, fast | Frees empty texture heaps when VRAM passes 85 % |
+| `tex_cap=1024`, `tex_cap_pressure=1` | safe, fast | Caps streamed world textures at 1024 px (helper maps at 512 px), lower again at 90 % VRAM. Less texture RAM, VRAM and upload time |
+| `work_pool=1` | fast | Worker threads for submit-side work instead of one |
+| `sync_pool=1` | fast | Persistent thread pool for heap sync instead of spawning threads per call |
+| `fast_guards=1` | fast | Sharded, lock-free page guards, merged `VirtualProtect` calls |
+| `copy_fast=1` | fast | Copies only dirty ranges, lazy copy-back, upload budget per frame (new areas may pop in a bit later) |
+| `prep_cache_keep=1`, `find_fix=1`, `sync_needed=1` | fast | Cache and lookup fixes that skip repeated work |
+
+If textures look too soft at 1024, use `tex_cap=2048`; for more savings, `512`.
+The overlay row `tex_cap: N capped, saved X MB` shows what the cap saves.
+
+## Where the RAM and the time go
+
+From reading the code (not from a profile):
+
+- **RAM.** The title's own memory sits in your RAM: about 7.6 GiB with the
+  Series S profile and about 13.5 GiB with Series X. The launcher uses Series S
+  by default, and Basic mode always does, so check that Advanced mode has the
+  Series S profile on. On top of that, every title buffer that a draw touches
+  gets a full-size copy in system memory, kept in step with the title's
+  memory, and uploaded textures need staging buffers. That is how the total
+  reaches the 20-24 GB the README mentions. The launcher closes the game when
+  free RAM runs low.
+- **Frame time.** Every submission checks which 64 KiB pages the title wrote
+  (page guards), copies them into the host copies, syncs the descriptor heaps and
+  copies shader-written pages back. Most of the `fast.txt` switches go after
+  that work.
+
+## Switches to try one at a time
+
+These are riskier or change the picture. Add them to `live.txt` by hand, one per
+test, and watch the overlay.
+
+- `write_watch=1`, `hot_frames=4`: poll hot pages in batches instead of taking
+  a guard fault each time (port of upstream PR 3615).
+- `late_wait=1` with `late_fast=1`, `table_ring=1`, `late_prewarm=1`: keeps
+  several submissions in flight on the GPU. Biggest possible win on frame time,
+  and the biggest risk (stalls, hangs).
+- `async_mesh=1`, `ms_vs=1`: GPU side. They may already be on in your
+  `live.txt` (Ctrl+Alt+6 and Ctrl+Alt+7 toggle them in game).
+- `vram_gate=1`: keeps 1 GiB of VRAM free; it can stop the game growing past
+  the 8 GB budget, at some cost in speed.
+- `VICTORY_TEXTURE_MIP_DROP_MIN_SIZE=512` (environment variable, not live):
+  drops mips on smaller textures too, saving more memory with softer detail on
+  512 px textures, UI included.
+
+## Next step if it is still slow
+
+The runtime writes a status line every 5 seconds to `run.log` (the launcher
+makes one per Play). With a few minutes of one in a busy street, the CPU, RAM
+and VRAM counters show which part is actually costing time, and code changes
+can aim at that instead of guessing.

@@ -40,6 +40,11 @@ $keys = Get-Content $LiveFile | Where-Object { $_ -match '^\s*[a-z0-9_]+\s*=' }
 
 Copy-Item "$PSScriptRoot\README.md" "$Out\README-launcher.md" -Force
 
+# performance presets and the script that merges them into rx580\live.txt
+Copy-Item "$PSScriptRoot\Apply-Preset.ps1" "$Out\Apply-Preset.ps1" -Force
+New-Item -ItemType Directory -Force "$Out\presets" | Out-Null
+Copy-Item "$PSScriptRoot\presets\*.txt" "$Out\presets\" -Force
+
 if ($Zip) {
     $zipPath = "$Out.zip"
     if (Test-Path $zipPath) { Remove-Item $zipPath -Force }

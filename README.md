@@ -70,6 +70,12 @@ the GPU.
 - **Old Wolf launcher** (`launcher/`): game folder picker, shader preparation,
   Play, RAM watchdog.
 
+## Tuning speed and RAM
+
+Ready-made live-switch presets and a script to apply them are in
+[docs/performance.md](docs/performance.md). They are untested on hardware, so
+try the safe one first.
+
 ## Known issues
 
 - Pink or purple vegetation in some scenes; Lucia scenes are sometimes
