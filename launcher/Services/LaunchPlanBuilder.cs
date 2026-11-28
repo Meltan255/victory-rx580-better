@@ -261,8 +261,11 @@ public static class LaunchPlanBuilder
         {
             // Mirrors boot\victory_warm_main.ps1: main-fps has no `shaders`/`warm` commands;
             // `translate --cache` fills the shader cache `run` reads (same cache keys as Play).
+            // `--pipelines` then also makes the title's shader-pack pipelines (mesh ones too) into
+            // the host pipeline library `run` reads, so they are not compiled while the world loads.
+            // A second Prepare only makes what is still missing, so it can be stopped and resumed.
             env.Remove("VICTORY_MESH_FALLBACK");
-            args = ["translate", "--cache", "--jobs", jobs.ToString(), settings.GameFolder];
+            args = ["translate", "--cache", "--pipelines", "--jobs", jobs.ToString(), settings.GameFolder];
         }
 
         return new LaunchPlan(

@@ -104,3 +104,20 @@ The runtime writes a status line every 5 seconds to `run.log` (the launcher
 makes one per Play). With a few minutes of one in a busy street, the CPU, RAM
 and VRAM counters show which part is actually costing time, and code changes
 can aim at that instead of guessing.
+
+## Mesh pipelines loading slowly
+
+Mesh pipelines are compiled by the GPU driver, which is the slow part of
+loading. Prepare now runs `translate --cache --pipelines`, which also makes the
+title's shader-pack pipelines into the pipeline library that Play reads, so they
+do not have to be compiled while the world loads.
+
+- Prepare takes much longer the first time. It can be stopped and started
+  again; a second run only makes what is still missing.
+- The library is tied to your GPU and driver. After a driver update, Prepare
+  again.
+- Not verified: whether this covers the mesh-fallback and `ms_vs` variants
+  (those are compiled on worker threads while playing), and how the launcher's
+  progress bar reads the longer output. If load times do not drop, the next
+  numbers to look at are the `pipeline workers` line and the `ms_vs` compile
+  counters in `run.log`.
