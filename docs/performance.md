@@ -121,3 +121,23 @@ do not have to be compiled while the world loads.
   progress bar reads the longer output. If load times do not drop, the next
   numbers to look at are the `pipeline workers` line and the `ms_vs` compile
   counters in `run.log`.
+
+## When VRAM or RAM runs out: lowmem preset
+
+`.\Apply-Preset.ps1 -Preset lowmem` is the safe preset with `tex_cap=512` and
+`vram_gate=1024`. It costs texture sharpness. `vram_gate` keeps 1 GiB of VRAM
+free so the card does not overcommit and spill into system RAM (the runtime
+itself only starts evicting textures at 90 % of the VRAM budget).
+
+Numbers read from the code, not measured:
+
+- Texture upload staging holds up to 16 chunks of 32 MiB (512 MiB) between
+  submissions, plus up to 64 MiB of free staging buffers, all system memory.
+  Lowering `CHUNKS_KEPT` in `crates/victory-gpu/src/texture.rs` would give some
+  of it back, at the price of making upload buffers again when a new area
+  loads. I did not change it, because that is a code change I cannot build or
+  time here.
+- The eviction thresholds (90 % start, 85 % target) are constants in
+  `crates/victory-gpu/src/resource.rs`.
+- The bulk of the RAM is the title's own memory plus the full-size host
+  copies of its buffers; no switch here shrinks those.

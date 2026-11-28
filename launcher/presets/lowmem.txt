@@ -1,0 +1,24 @@
+# Old Wolf "lowmem" preset: the safe preset with a tighter texture cap and a
+# VRAM reserve, for when VRAM or RAM runs out (stutters, black textures,
+# the RAM watchdog closing the game).
+#
+# Costs picture quality: world textures are capped at 512 px. If that is too
+# soft, use safe.txt (1024) instead.
+#
+# Apply it with Apply-Preset.ps1 -Preset lowmem, or paste these lines at the
+# END of rx580\live.txt (later lines win). They apply within about a second.
+
+# --- from safe.txt ---
+diag_timers=0
+evict_throttle=1
+pool_reclaim=1
+tex_cap_pressure=1
+
+# Caps streamed world textures (block compressed) at 512 px and their
+# BC4/BC5 helper maps at half of that (256 px).
+tex_cap=512
+
+# Keeps 1024 MiB of VRAM free: optional card-local copies are refused once
+# used VRAM would pass the budget minus that, and speculative ones stop 512 MiB
+# sooner. Less VRAM spilling into system RAM, at some cost in speed.
+vram_gate=1024
