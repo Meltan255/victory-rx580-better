@@ -219,3 +219,30 @@ CPU side is the main limit.
   `VICTORY_MESH_POOL_MB=8` and `VICTORY_SPARE_LISTS=256`, so part of the texture
   and mesh-pool savings is already in. `tex_cap` stacks on the mip drop; the
   overlay row `tex_cap: N capped, saved X MB` shows what it adds.
+
+## Launcher settings that change the load
+
+Labels as above: **code** = read from this repo, **general** = common PC
+knowledge, not from this repo. Not measured on your machine.
+
+- **Basic or Advanced view (code).** Play follows the view you are on
+  (`MainWindow.xaml.cs`, `basicMode: IsBasicMode`). Basic applies the setup the
+  README measured: Series S profile, audio off, FSR on (`performance` or
+  `ultra-performance`). Advanced starts with FSR off and audio on
+  (`LauncherSettings.cs` defaults, `LaunchPlanBuilder.cs`), which is heavier on
+  both the GPU and the CPU. If you use Advanced, set Series S on, Audio off and
+  FSR to Ultra Performance, and leave frame generation and "card copies all
+  buffers" off.
+- **Logging (code).** The game logs at `info` to stderr, and the launcher writes
+  every line to `run.log` with a flush per line. That is cheap at the default
+  level. If `run.log` grows past a few hundred MB in a short session, send me its
+  size and the most repeated line, because something is logging in a hot path.
+- **Shader and pipeline cache (general).** Keep the cache and the game on an
+  SSD, and add the cache folder (the launcher's `OldWolf` and `XCL` folders under
+  `%LOCALAPPDATA%`) to your antivirus exclusions, so loading does not wait on
+  scans of many small files.
+- **Overlays and capture (general).** Overlay hooks (Xbox Game Bar, Discord,
+  Steam, GPU-vendor overlays) attach to Direct3D 12 games and cost CPU. Turn
+  them off while testing. On a 6-core CPU every spare core counts.
+- **Power plan (general).** Use the Windows "Balanced" or "High performance"
+  plan, not a battery saver, so the CPU holds its boost clock.

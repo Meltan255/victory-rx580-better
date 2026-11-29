@@ -69,6 +69,13 @@ No runtime (Rust) code was changed. The presets only add lines to the user's
 - Open question for the user: scale the free-RAM watchdog floor to 16 GB
   (loosens a safety kill). Only if a run log shows `[WATCHDOG]`.
 
+- Advanced view defaults to FSR off and audio on (heavier than Basic, the tested
+  setup); the launcher view decides what Play applies. Documented in
+  `docs/performance.md`. Logging was audited: `info` to stderr, no clear stall.
+- No further blind code changes were made: the remaining candidates (lower
+  `CHUNKS_KEPT`, mesh spare size, VRAM thresholds) trade RAM for CPU and need
+  numbers from a real run.
+
 ## Next step
 
 Ask the user for a `run.log` from a few minutes in a busy street (ideally with
