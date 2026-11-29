@@ -1,0 +1,32 @@
+# Old Wolf "max" preset: lowmem plus every CPU-side switch from fast.txt.
+#
+# Meant for a 16 GB RAM machine that is limited by both memory and the CPU
+# (for example Ryzen 5 3600 + RX 580 8 GB). It turns on the most switches at
+# once, and the CPU ones were written but "not yet measured in-game", so if
+# anything crashes or looks wrong, step down: Apply-Preset.ps1 -Preset lowmem
+# (memory only), then -Preset safe, or -Revert for your original file.
+#
+# Costs picture quality: world textures are capped at 512 px.
+#
+# Apply it with Apply-Preset.ps1 -Preset max, or paste these lines at the END
+# of rx580\live.txt (later lines win). They apply within about a second.
+
+# --- memory (from lowmem.txt) ---
+diag_timers=0
+evict_throttle=1
+pool_reclaim=1
+tex_cap_pressure=1
+tex_cap=512
+vram_gate=1024
+
+# --- CPU side (from fast.txt) ---
+# work_pool=1 picks the thread count itself: logical cores minus 2, from 2 to 4,
+# counting the calling thread. On a 6-core / 12-thread CPU that is 4. If the
+# CPU is already saturated, work_pool=2 uses fewer threads.
+work_pool=1
+sync_pool=1
+fast_guards=1
+copy_fast=1
+prep_cache_keep=1
+find_fix=1
+sync_needed=1

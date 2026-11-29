@@ -3,6 +3,7 @@
 #   .\Apply-Preset.ps1                      # safe preset
 #   .\Apply-Preset.ps1 -Preset fast         # safe + CPU switches (experimental)
 #   .\Apply-Preset.ps1 -Preset lowmem    # tighter texture cap + VRAM reserve
+#   .\Apply-Preset.ps1 -Preset max       # lowmem + all CPU switches (16 GB machines)
 #   .\Apply-Preset.ps1 -Revert              # back to the live.txt you had before
 #   .\Apply-Preset.ps1 -LiveFile D:\OldWolf\rx580\live.txt
 #
@@ -13,7 +14,7 @@
 # to a running game within about a second.
 [CmdletBinding()]
 param(
-    [ValidateSet('safe', 'fast', 'lowmem')][string]$Preset = 'safe',
+    [ValidateSet('safe', 'fast', 'lowmem', 'max')][string]$Preset = 'safe',
     [string]$LiveFile = '',
     [switch]$Revert
 )

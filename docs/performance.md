@@ -162,3 +162,60 @@ The sweep that lets go of idle title-memory copies exists
 (`VICTORY_LOOSE_SWEEP=1`) but is off, because turning it on blacked out the
 world (the comment on `let_go_idle` in `crates/victory-gpu/src/shadow.rs`). I
 did not enable it.
+
+## 16 GB RAM, Ryzen 5 3600, RX 580 8 GB
+
+Labels: **code** = read from this repo, **my math** = arithmetic on the README's
+figures, **general** = common PC knowledge, not from this repo. Nothing here was
+measured on your machine.
+
+Start with `.\Apply-Preset.ps1 -Preset max` (the `lowmem` memory switches plus
+all the CPU switches). If it crashes or looks wrong, step down to `lowmem`, then
+`safe`.
+
+**The page file decides whether Play survives (code, my math).** The README
+asks for about 20-24 GB of free RAM for the city, and you have 16 GB, so the
+page file carries the rest. The launcher kills Play when commit headroom (RAM
+plus page file, minus what is committed) falls under 2 GB, when free physical
+RAM falls under 1.5 GB, or when the game's private memory passes 28 GB
+(`LaunchPlanBuilder.cs`, `ProcessSessionService.cs`). By my math: 24 GB for the
+game, about 4 GB for Windows and background apps and 2 GB of headroom is 30 GB,
+minus 16 GB of RAM, so at least about 14 GB of page file. A fixed 32 GB leaves
+room for a bigger city:
+
+1. Settings, System, About, Advanced system settings, Performance Settings,
+   Advanced, Virtual memory, Change.
+2. Untick "Automatically manage paging file size".
+3. Pick your fastest SSD or NVMe, choose Custom size, set Initial size and
+   Maximum size both to `32768`, press Set, OK, and restart.
+
+**The free-RAM floor is a different limit (code).** A page file raises commit
+headroom but does not stop free physical RAM dropping under 1.5 GB. Close the
+browser, chat apps and anything else big before playing. If a run ends with a
+`[WATCHDOG]` line in its `run.log`, send me that line: it says which of the
+three limits fired, and the free-RAM one could be scaled to a 16 GB machine
+(a launcher change that loosens a safety kill, so I will not do it without your
+word).
+
+**Threads on 6 cores / 12 threads (code).** `work_pool=1` gives 4 threads in
+total, the heap sync pool uses 4, pipeline compile workers are 6 and texture
+detiling uses 3. These add up on 6 physical cores. If `max` stutters more than
+`lowmem`, try `work_pool=2` in `live.txt` first.
+
+**Memory speed (general).** Ryzen 3000 CPUs gain from fast RAM with a matching
+Infinity Fabric clock; make sure DOCP/XMP is on in the BIOS. The README says the
+CPU side is the main limit.
+
+**What I left out on purpose (code).**
+
+- `VICTORY_VRAM_SHADOW_MB`: it keeps a copy of hot buffers on the card but still
+  allocates the system-memory copy (`alloc_backing` in `shadow.rs`), so it adds
+  memory and costs VRAM. It saves CPU time, not RAM.
+- Startup-only variables such as `VICTORY_MESH_SPARE_MB` cannot be set from
+  Windows: the launcher deletes every inherited `VICTORY_*` variable before
+  starting the game (`ProcessSessionService.cs`). Changing them needs a
+  launcher edit.
+- The main profile already sets `VICTORY_TEXTURE_MIP_DROP=2`,
+  `VICTORY_MESH_POOL_MB=8` and `VICTORY_SPARE_LISTS=256`, so part of the texture
+  and mesh-pool savings is already in. `tex_cap` stacks on the mip drop; the
+  overlay row `tex_cap: N capped, saved X MB` shows what it adds.

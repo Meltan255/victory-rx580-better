@@ -7,7 +7,7 @@ downloaded), so no Rust or C# was compiled or tested.
 
 ## Goal
 
-User runs the Old Wolf build on an RX 580 8 GB: about 7 fps at best, 20+ GB of
+User runs the Old Wolf build on an RX 580 8 GB, Ryzen 5 3600 (6 cores, 12 threads), 16 GB RAM: about 7 fps at best, 20+ GB of
 system RAM, slow mesh pipeline loading. Wants all three improved.
 
 ## What changed
@@ -18,6 +18,7 @@ system RAM, slow mesh pipeline loading. Wants all three improved.
 | 7d65fa6 | `LaunchPlanBuilder.cs`: Prepare for the main build now runs `translate --cache --pipelines` so pipelines are made into the pipeline library before Play |
 | 2aa1d46 | `launcher/presets/lowmem.txt` (`tex_cap=512`, `vram_gate=1024`) |
 | f40ed09 | `launcher/Show-Memory.ps1` prints the last `video memory:` line of `run.log` |
+| newer, see `git log` | `launcher/presets/max.txt` (lowmem + all CPU switches), `max` allowed in `Apply-Preset.ps1`, and a hardware section for 16 GB RAM / Ryzen 5 3600 / RX 580 8 GB in `docs/performance.md` |
 
 No runtime (Rust) code was changed. The presets only add lines to the user's
 `live.txt`; they must not replace it, because the author's tested file turns on
@@ -54,6 +55,19 @@ No runtime (Rust) code was changed. The presets only add lines to the user's
 - The `ms_vs` and `ei_flat` pipelines are compiled on worker threads while
   playing (2 `ms_vs` workers are hard-coded in `pipeline/host.rs`; the main
   pool is cores/2, 2 to 8, `VICTORY_PIPELINE_WORKERS`).
+
+## Hardware findings (16 GB RAM)
+
+- The README wants 20-24 GB of free RAM, the user has 16, so the page file
+  carries the rest. The launcher watchdog (`LaunchPlanBuilder.cs`) kills Play at
+  free RAM < 1.5 GB, commit headroom < 2 GB, or private > 28 GB. Advice for a
+  fixed 32 GB page file is in `docs/performance.md`.
+- `VICTORY_VRAM_SHADOW_MB` does not save RAM (it adds a card copy on top of the
+  system copy), so it is deliberately not in any preset.
+- `ProcessSessionService.cs` deletes all inherited `VICTORY_*` environment
+  variables, so startup-only knobs need a launcher change.
+- Open question for the user: scale the free-RAM watchdog floor to 16 GB
+  (loosens a safety kill). Only if a run log shows `[WATCHDOG]`.
 
 ## Next step
 
