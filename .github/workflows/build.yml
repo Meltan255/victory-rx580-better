@@ -2,11 +2,17 @@ name: Build RX 580 package
 
 on:
   push:
-    branches: [main]
+    branches: [launcher-build]
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
+
+env:
+  # Release that supplies the files the source tree does not carry
+  # (rx580\ switch and skip lists, FidelityFX DLLs, Agility SDK 1.620.2).
+  BASE_TAG: Gta6
+  BASE_SHA256: 34f6c1d5d10a18c1afe99991ed9e815762ada952abb11d95891a117c35fa2cbb
 
 jobs:
   package:
@@ -21,21 +27,40 @@ jobs:
           dotnet-version: '8.0.x'
       - name: Build runtime
         run: cargo build --profile diag -p victory --features diagnostics --locked
-      - name: Build launcher
-        run: dotnet publish launcher/ViRuntimeLauncher.csproj -c Release -r win-x64 --self-contained false -o dist
       - name: Assemble package
         shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
-          New-Item -ItemType Directory -Force dist/victory/D3D12, dist/presets | Out-Null
+          $PSNativeCommandUseErrorActionPreference = $true
+          gh release download $env:BASE_TAG -p OldWolf-rx580.zip
+          if ((Get-FileHash OldWolf-rx580.zip).Hash -ne $env:BASE_SHA256) { throw 'base package hash mismatch' }
+          Expand-Archive OldWolf-rx580.zip dist
+          # drop the old launcher and runtime so nothing stale can survive the overlay
+          Remove-Item dist/OldWolf.*, dist/victory/victory.exe
+          dotnet publish launcher/ViRuntimeLauncher.csproj -c Release -r win-x64 --self-contained false -o dist
           Copy-Item target/diag/victory.exe dist/victory/
-          # Version must match D3D12SDKVersion in apps/victory/src/agility.rs.
-          Invoke-WebRequest https://www.nuget.org/api/v2/package/Microsoft.Direct3D.D3D12/1.620.2 -OutFile agility.zip
-          Expand-Archive agility.zip agility
-          Copy-Item agility/build/native/bin/x64/D3D12Core.dll dist/victory/D3D12/
+          Copy-Item launcher/README.md dist/README-launcher.md -Force
           Copy-Item launcher/Apply-Preset.ps1, launcher/Show-Memory.ps1, launcher/Tune-Live.ps1, LICENSE dist/
+          New-Item -ItemType Directory -Force dist/presets | Out-Null
           Copy-Item launcher/presets/*.txt dist/presets/
+          $required = 'OldWolf.exe', 'OldWolf.dll', 'victory/victory.exe', 'victory/D3D12/D3D12Core.dll',
+                      'rx580/live.txt', 'rx580/amd_skip.txt',
+                      'fidelityfx/amd_fidelityfx_upscaler_dx12.dll'
+          foreach ($f in $required) { if (-not (Test-Path "dist/$f")) { throw "missing from package: $f" } }
+          Compress-Archive -Path dist/* -DestinationPath OldWolf-rx580-build.zip
       - uses: actions/upload-artifact@v4
         with:
           name: OldWolf-rx580
-          path: dist
+          path: OldWolf-rx580-build.zip
+      - name: Publish prerelease
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "rx580-build-${{ github.run_number }}" OldWolf-rx580-build.zip
+          --target "${{ github.sha }}"
+          --prerelease
+          --title "RX 580 package, build ${{ github.run_number }} (untested)"
+          --notes "Built by GitHub Actions from ${{ github.sha }}. Not yet run on an RX 580. Unzip into a new folder and start OldWolf.exe. Needs the .NET 8 Desktop Runtime. No game files included."
