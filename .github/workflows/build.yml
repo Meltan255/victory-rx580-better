@@ -1,0 +1,41 @@
+name: Build RX 580 package
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Build runtime
+        run: cargo build --profile diag -p victory --features diagnostics --locked
+      - name: Build launcher
+        run: dotnet publish launcher/ViRuntimeLauncher.csproj -c Release -r win-x64 --self-contained false -o dist
+      - name: Assemble package
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force dist/victory/D3D12, dist/presets | Out-Null
+          Copy-Item target/diag/victory.exe dist/victory/
+          # Version must match D3D12SDKVersion in apps/victory/src/agility.rs.
+          Invoke-WebRequest https://www.nuget.org/api/v2/package/Microsoft.Direct3D.D3D12/1.620.2 -OutFile agility.zip
+          Expand-Archive agility.zip agility
+          Copy-Item agility/build/native/bin/x64/D3D12Core.dll dist/victory/D3D12/
+          Copy-Item launcher/Apply-Preset.ps1, launcher/Show-Memory.ps1, launcher/Tune-Live.ps1, LICENSE dist/
+          Copy-Item launcher/presets/*.txt dist/presets/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OldWolf-rx580
+          path: dist
